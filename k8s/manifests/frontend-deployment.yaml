@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: frontend
-        image: docker.io/stunthamster/test-frontend:0.0.1
+        image: docker.io/stunthamster/test-frontend:0.0.2
         ports:
         - containerPort: 8081
         env:

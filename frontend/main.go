@@ -102,12 +102,24 @@ const htmlTemplate = `
 
             try {
                 const response = await fetch('/api/proxy');
+
+                if (!response.ok) {
+                    throw new Error('HTTP error! status: ' + response.status);
+                }
+
                 const data = await response.json();
 
-                resultDiv.innerHTML = '<div class="response">' +
-                    '<h3>Backend Response:</h3>' +
-                    '<pre>' + JSON.stringify(data, null, 2) + '</pre>' +
-                    '</div>';
+                if (data.error) {
+                    resultDiv.innerHTML = '<div class="error">' +
+                        '<h3>Backend Error:</h3>' +
+                        '<p>' + data.error + '</p>' +
+                        '</div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="response">' +
+                        '<h3>Backend Response:</h3>' +
+                        '<pre>' + JSON.stringify(data, null, 2) + '</pre>' +
+                        '</div>';
+                }
             } catch (error) {
                 resultDiv.innerHTML = '<div class="error">' +
                     '<h3>Error:</h3>' +
@@ -155,14 +167,20 @@ func proxyHandler(w http.ResponseWriter, r *http.Request) {
 	resp, err := http.Get(backendURL + "/api/data")
 	if err != nil {
 		log.Printf("Error calling backend: %v", err)
-		http.Error(w, fmt.Sprintf("Backend error: %v", err), http.StatusServiceUnavailable)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"error": fmt.Sprintf("Backend connection failed: %v", err),
+		})
 		return
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		http.Error(w, "Error reading backend response", http.StatusInternalServerError)
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{
+			"error": "Error reading backend response",
+		})
 		return
 	}
 
